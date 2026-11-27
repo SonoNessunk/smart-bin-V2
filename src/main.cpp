@@ -11,7 +11,7 @@ const int pinServo = 6;
 const int pinLedRed = A0;
 const int pinLedGreen = A1;
 const int pinLedBlue = A2;
-const int pinBuzzer = 13;
+const int pinBuzzer = 4;
 const int pinTrig = 3;
 const int pinEcho = 2;
 
@@ -24,6 +24,9 @@ const int minDistance = 10;            // cm
 const unsigned long closeDelay = 3000; // ms dopo che la mano si allontana
 const unsigned long pulseTimeoutUs = 30000;
 const unsigned long heartbeatIntervalMs = 1000;
+
+// Easter Egg: numero di aperture che fa partire la canzoncina
+const unsigned int easterEggTarget = 20;
 
 bool isOpen = false;
 unsigned int aperture = 0;
@@ -52,7 +55,7 @@ void showClosedScreen()
   lcd.setCursor(0, 0);
   lcd.print("Indifferenziato ");
   lcd.setCursor(0, 1);
-  lcd.print("Chiuso | Ap:");
+  lcd.print("Chiuso | AP:");
   lcd.print(aperture);
   lcd.print("   ");
 }
@@ -65,6 +68,72 @@ void showOpenScreen()
   lcd.print("Aperto (");
   lcd.print(aperture);
   lcd.print(")     ");
+}
+
+void playStartupBuzz()
+{
+  Serial.println(F("[INIT] Buzz di avvio completato"));
+  digitalWrite(pinLedBlue, HIGH);
+  tone(pinBuzzer, 660, 90);
+  delay(120);
+  digitalWrite(pinLedBlue, LOW);
+  tone(pinBuzzer, 880, 120);
+  delay(140);
+  noTone(pinBuzzer);
+}
+
+void playEasterEggSong()
+{
+  Serial.println(F("[EASTER EGG] Marcia Imperiale sbloccata!"));
+
+  lcd.setCursor(0, 0);
+  lcd.print("LATO OSCURO BIN ");
+  lcd.setCursor(0, 1);
+  lcd.print("Apertura #");
+  lcd.print(aperture);
+  lcd.print("    ");
+
+  // Spegni rosso e blu all'inizio così resta solo il verde a ritmo di musica
+  digitalWrite(pinLedRed, LOW);
+  digitalWrite(pinLedBlue, LOW);
+
+  // Frequenze note (Hz) - 0 = pausa
+  const int melody[] = {
+      392, 0, 392, 0, 392, 0, 311, 466,
+      392, 0, 311, 466, 392, 0,
+      587, 0, 587, 0, 587, 0, 622, 466,
+      370, 0, 311, 466, 392, 0};
+
+  // Durate (ms)
+  const int durations[] = {
+      360, 80, 360, 80, 360, 80, 260, 120,
+      360, 80, 260, 120, 420, 180,
+      360, 80, 360, 80, 360, 80, 260, 120,
+      360, 80, 260, 120, 460, 200};
+
+  const int notesCount = sizeof(melody) / sizeof(melody[0]);
+
+  for (int i = 0; i < notesCount; i++)
+  {
+    if (melody[i] > 0)
+    {
+      // Lampeggia il verde a ritmo di note
+      digitalWrite(pinLedGreen, (i % 2 == 0) ? HIGH : LOW);
+      tone(pinBuzzer, melody[i], durations[i]);
+    }
+    else
+    {
+      digitalWrite(pinLedGreen, LOW);
+    }
+
+    delay(durations[i] + 30);
+    noTone(pinBuzzer);
+  }
+
+  // Ripristino finale per stato APERTO: Blu acceso, rosso e verde spenti
+  digitalWrite(pinLedRed, LOW);
+  digitalWrite(pinLedGreen, LOW);
+  digitalWrite(pinLedBlue, HIGH);
 }
 
 void setup()
@@ -83,16 +152,18 @@ void setup()
   pinMode(pinLedRed, OUTPUT);
   pinMode(pinLedGreen, OUTPUT);
   pinMode(pinLedBlue, OUTPUT);
+  pinMode(pinBuzzer, OUTPUT);
   pinMode(pinTrig, OUTPUT);
   pinMode(pinEcho, INPUT);
 
   digitalWrite(pinLedRed, HIGH);
   digitalWrite(pinLedGreen, LOW);
   digitalWrite(pinLedBlue, LOW);
-  Serial.println(F("[INIT] LED e pin ultrasuoni configurati"));
+  Serial.println(F("[INIT] LED, buzzer e pin ultrasuoni configurati"));
 
   lcd.begin(16, 2);
   showClosedScreen();
+  playStartupBuzz();
   Serial.println(F("[INIT] LCD inizializzato. Loop avviato."));
 }
 
@@ -148,8 +219,20 @@ void loop()
       servo.write(PosOpen);
       digitalWrite(pinLedRed, LOW);
       digitalWrite(pinLedGreen, HIGH);
-      tone(pinBuzzer, 800, 200);
-      showOpenScreen();
+
+      if (aperture == easterEggTarget)
+      {
+        playEasterEggSong();
+        showOpenScreen();
+      }
+      else
+      {
+        tone(pinBuzzer, 800, 200);
+        showOpenScreen();
+      }
+
+      // Aggiorna lastSeenTime dopo la melodia così non si richiude subito
+      lastSeenTime = millis();
       Serial.println(F("[ACT] Apertura completata"));
     }
   }
