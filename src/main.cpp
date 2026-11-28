@@ -26,7 +26,7 @@ const unsigned long pulseTimeoutUs = 30000;
 const unsigned long heartbeatIntervalMs = 1000;
 
 // Easter Egg: numero di aperture che fa partire la canzoncina
-const unsigned int easterEggTarget = 20;
+const unsigned int easterEggTarget = 10;
 
 bool isOpen = false;
 unsigned int aperture = 0;
@@ -84,7 +84,7 @@ void playStartupBuzz()
 
 void playEasterEggSong()
 {
-  Serial.println(F("[EASTER EGG] Marcia Imperiale sbloccata!"));
+  Serial.println(F("[EASTER EGG] Marcia Imperiale estesa sbloccata!"));
 
   lcd.setCursor(0, 0);
   lcd.print("LATO OSCURO BIN ");
@@ -99,17 +99,33 @@ void playEasterEggSong()
 
   // Frequenze note (Hz) - 0 = pausa
   const int melody[] = {
+      // Tema principale (1)
       392, 0, 392, 0, 392, 0, 311, 466,
       392, 0, 311, 466, 392, 0,
+
+      // Tema principale (2)
       587, 0, 587, 0, 587, 0, 622, 466,
-      370, 0, 311, 466, 392, 0};
+      370, 0, 311, 466, 392, 0,
+
+      // Sezione estesa (ottava alta e discesa cromatica)
+      784, 0, 392, 0, 392, 0, 784, 0, 740, 698,
+      659, 622, 659, 0, 415, 554, 0, 523, 494,
+      466, 440, 466, 0, 311, 370, 0, 311, 466, 392, 0};
 
   // Durate (ms)
   const int durations[] = {
+      // Tema principale (1)
       360, 80, 360, 80, 360, 80, 260, 120,
       360, 80, 260, 120, 420, 180,
+
+      // Tema principale (2)
       360, 80, 360, 80, 360, 80, 260, 120,
-      360, 80, 260, 120, 460, 200};
+      360, 80, 260, 120, 460, 200,
+
+      // Sezione estesa
+      360, 80, 260, 120, 360, 80, 360, 80, 260, 120,
+      140, 120, 360, 140, 140, 340, 120, 260, 120,
+      140, 120, 360, 140, 140, 340, 120, 260, 120, 460, 200};
 
   const int notesCount = sizeof(melody) / sizeof(melody[0]);
 
